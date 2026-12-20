@@ -55,6 +55,55 @@ Evaluated on subject-disjoint synthetic test data in a wired bench-test setup:
 
 ---
 
+## Repository Structure
+
+```text
+.
+├── backend/            # FastAPI + WebSocket (/ws/live) backend, DSP, Hybrid CfC-KAN ML, and live web UI
+├── firmware/           # ESP-IDF firmware for ESP32 (dual I2C buses, 50 Hz JSON stream over UART0)
+├── hardware_test/      # Standalone single-I2C bring-up test for MPU6050 & MAX30102
+├── flash_firmware.ps1  # Windows helper to build and flash firmware/ via ESP-IDF
+└── start.ps1           # Windows helper to start the backend and open the live dashboard
+```
+
+---
+
+## Quick Start
+
+### 1. Run the Backend & Live Web Dashboard
+
+```bash
+cd backend
+python -m venv .venv
+# Windows: .venv\Scripts\activate  |  Linux/macOS: source .venv/bin/activate
+pip install -r requirements.txt
+uvicorn app.main:app --host 0.0.0.0 --port 8000
+```
+
+On Windows, you can also run `.\start.ps1` from the repository root once `.venv` is set up. Then open `http://127.0.0.1:8000/` in your browser (Swagger API docs are at `/docs`).
+
+### 2. Flash the ESP32 Firmware
+
+Open an ESP-IDF terminal in `firmware/` (or run `.\flash_firmware.ps1` on Windows):
+
+```bash
+cd firmware
+idf.py set-target esp32
+idf.py build flash monitor
+```
+
+For quick standalone sensor verification on a single I2C bus before running the full pipeline, see [`hardware_test/`](hardware_test/).
+
+### 3. Run Tests & Retraining
+
+```bash
+cd backend
+pytest tests/test_backend.py -v
+python training/train.py --epochs 20
+```
+
+---
+
 ## Author
 
 **Utkarsh Tiwari** — B.Tech CSE (Cybersecurity & Networking)

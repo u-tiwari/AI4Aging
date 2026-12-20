@@ -1,0 +1,1170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="data:," />
+  <title>AI4Aging — Live Wearable Monitor</title>
+  <style>
+    :root {
+      --bg: #F6F5F2;
+      --surface: #FFFFFF;
+      --line: #E4E2DC;
+      --text: #16181D;
+      --text-dim: #5E6470;
+      --brand: #0F766E;
+      --brand-ink: #FFFFFF;
+      --ok: #1E8E4E;
+      --warn: #B7791F;
+      --warn-bg: #FEF9EE;
+      --danger: #C2352B;
+      --danger-bg: #FDF2F2;
+      --idle: #8A8F98;
+      --ax: #16181D;
+      --ay: #2563EB;
+      --az: #7C3AED;
+      --sp-1: 4px;
+      --sp-2: 8px;
+      --sp-3: 12px;
+      --sp-4: 16px;
+      --sp-5: 24px;
+      --radius: 12px;
+      --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+      --fs-12: 12px;
+      --fs-14: 14px;
+      --fs-16: 16px;
+      --fs-20: 20px;
+      --fs-28: 28px;
+      --fs-56: 56px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg: #111317;
+        --surface: #191C22;
+        --line: #2B303A;
+        --text: #F2F3F5;
+        --text-dim: #A1A8B3;
+        --brand: #14B8A6;
+        --brand-ink: #0B1413;
+        --ok: #34D375;
+        --warn: #EAB308;
+        --warn-bg: #262012;
+        --danger: #F87171;
+        --danger-bg: #2B1718;
+        --idle: #7E8591;
+        --ax: #F2F3F5;
+        --ay: #60A5FA;
+        --az: #A78BFA;
+      }
+    }
+
+    :root[data-theme="dark"] {
+      --bg: #111317;
+      --surface: #191C22;
+      --line: #2B303A;
+      --text: #F2F3F5;
+      --text-dim: #A1A8B3;
+      --brand: #14B8A6;
+      --brand-ink: #0B1413;
+      --ok: #34D375;
+      --warn: #EAB308;
+      --warn-bg: #262012;
+      --danger: #F87171;
+      --danger-bg: #2B1718;
+      --idle: #7E8591;
+      --ax: #F2F3F5;
+      --ay: #60A5FA;
+      --az: #A78BFA;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--font-sans);
+      font-size: var(--fs-14);
+      font-weight: 400;
+      line-height: 1.45;
+      background: var(--bg);
+      color: var(--text);
+      padding: var(--sp-4);
+      transition: background-color 180ms ease, color 180ms ease;
+    }
+
+    strong, b, h1, h2, h3, th { font-weight: 600; }
+
+    .num {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    button, select, input {
+      font-family: inherit;
+      font-size: var(--fs-14);
+      font-weight: 400;
+      color: var(--text);
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      min-height: 40px;
+      padding: 0 var(--sp-3);
+    }
+
+    button { cursor: pointer; font-weight: 600; transition: background-color 160ms ease, border-color 160ms ease, opacity 160ms ease; }
+    button:hover { border-color: var(--text-dim); }
+    button.primary { background: var(--brand); color: var(--brand-ink); border-color: var(--brand); }
+    button.primary:hover { opacity: 0.92; }
+    button.ghost { background: transparent; }
+    button.icon-btn { min-width: 40px; padding: 0 var(--sp-2); display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+    button:focus-visible, select:focus-visible, input:focus-visible, summary:focus-visible {
+      outline: 2px solid var(--brand);
+      outline-offset: 2px;
+    }
+
+    .wrap { max-width: 1180px; margin: 0 auto; display: flex; flex-direction: column; gap: var(--sp-4); }
+
+    /* 1. Slim status strip */
+    .status-strip {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: var(--sp-3); min-height: 44px; padding: var(--sp-2) var(--sp-4);
+      background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+    }
+    .brand-group { display: flex; align-items: baseline; gap: var(--sp-3); flex-wrap: wrap; }
+    .app-title { font-size: var(--fs-16); font-weight: 600; }
+    .freshness { font-size: var(--fs-12); color: var(--text-dim); }
+    .freshness.stale { color: var(--warn); font-weight: 600; }
+
+    .strip-right { display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; }
+    .chip {
+      display: inline-flex; align-items: center; gap: 6px; min-height: 40px;
+      padding: 0 var(--sp-3); border-radius: 999px; border: 1px solid var(--line);
+      background: var(--surface); font-size: var(--fs-12); font-weight: 600;
+    }
+    .chip[aria-expanded="true"] { border-color: var(--brand); }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--idle); flex-shrink: 0; }
+    .dot.ok { background: var(--ok); }
+    .dot.warn { background: var(--warn); }
+    .dot.bad { background: var(--danger); }
+
+    .chip-help {
+      display: none; align-items: center; justify-content: space-between; gap: var(--sp-3);
+      padding: var(--sp-2) var(--sp-4); background: var(--surface);
+      border: 1px solid var(--line); border-radius: var(--radius); font-size: var(--fs-14);
+    }
+    .chip-help.open { display: flex; flex-wrap: wrap; }
+
+    /* Surface cards */
+    .card {
+      background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+      padding: var(--sp-5); display: flex; flex-direction: column; gap: var(--sp-4);
+      transition: background-color 200ms ease, border-color 200ms ease;
+    }
+    .card-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); }
+    .card-title { font-size: var(--fs-16); font-weight: 600; }
+    .dim { color: var(--text-dim); font-size: var(--fs-12); }
+
+    /* 2. Hero card */
+    .hero { display: grid; grid-template-columns: 1.2fr 1fr; gap: var(--sp-5); align-items: center; }
+    .hero.state-warn { background: var(--warn-bg); border-color: var(--warn); }
+    .hero.state-danger { background: var(--danger-bg); border-color: var(--danger); }
+    .hero-activity { font-size: var(--fs-56); font-weight: 600; line-height: 1.05; letter-spacing: -0.02em; }
+    .hero-sub { font-size: var(--fs-14); color: var(--text-dim); margin-top: var(--sp-2); }
+    .risk-row { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: var(--sp-2); }
+    .risk-label { font-size: var(--fs-14); color: var(--text-dim); }
+    .risk-val { font-size: var(--fs-20); font-weight: 600; }
+    .gauge-track { width: 100%; height: 12px; background: var(--bg); border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
+    .gauge-fill { height: 100%; width: 0%; background: var(--ok); transition: width 200ms ease, background-color 200ms ease; }
+    .gauge-fill.warn { background: var(--warn); }
+    .gauge-fill.danger { background: var(--danger); }
+
+    .fall-banner { display: none; grid-column: 1 / -1; padding-top: var(--sp-4); border-top: 1px solid var(--danger); align-items: center; justify-content: space-between; gap: var(--sp-3); flex-wrap: wrap; }
+    .hero.is-fall .fall-banner { display: flex; }
+    .fall-msg { font-size: var(--fs-20); font-weight: 600; color: var(--danger); display: flex; align-items: center; gap: var(--sp-2); }
+    .fall-actions { display: flex; gap: var(--sp-2); flex-wrap: wrap; }
+    .btn-danger { background: var(--danger); color: #FFFFFF; border-color: var(--danger); }
+
+    /* 3. Two-column row */
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-4); align-items: stretch; }
+    .vitals-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-3); padding-bottom: var(--sp-3); border-bottom: 1px solid var(--line); }
+    .vital-val { font-size: var(--fs-28); font-weight: 600; line-height: 1.15; }
+    .vital-unit { font-size: var(--fs-12); color: var(--text-dim); margin-left: 2px; }
+    .vital-empty { display: flex; align-items: center; gap: var(--sp-3); min-height: 56px; color: var(--text-dim); font-size: var(--fs-14); }
+    .spark-wrap { display: none; flex-direction: column; gap: var(--sp-1); }
+    .spark-wrap.active { display: flex; }
+    canvas.spark { width: 100%; height: 52px; display: block; }
+
+    /* Alerts list + slim custom scrollbar */
+    .alert-list {
+      display: flex; flex-direction: column; max-height: 210px; overflow-y: auto;
+      scrollbar-width: thin; scrollbar-color: var(--line) transparent;
+    }
+    .alert-list::-webkit-scrollbar { width: 6px; }
+    .alert-list::-webkit-scrollbar-thumb { background: var(--line); border-radius: 3px; }
+    .alert-item {
+      display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3);
+      padding: var(--sp-2) 0; border-bottom: 1px solid var(--line);
+    }
+    .alert-item:last-child { border-bottom: 0; }
+    .alert-title { font-size: var(--fs-14); font-weight: 600; display: flex; align-items: center; gap: var(--sp-2); }
+    .alert-meta { font-size: var(--fs-12); color: var(--text-dim); }
+
+    /* 4. Motion card */
+    .motion-wrap { display: flex; flex-direction: column; gap: var(--sp-2); }
+    canvas.imu { width: 100%; height: 160px; display: block; }
+    .legend { display: flex; gap: var(--sp-4); flex-wrap: wrap; font-size: var(--fs-12); color: var(--text-dim); align-items: center; }
+    .leg-item { display: inline-flex; align-items: center; gap: 6px; }
+    .leg-line { width: 18px; height: 0; border-top: 2px solid var(--ax); }
+    .leg-line.ay { border-top-color: var(--ay); border-top-style: dashed; }
+    .leg-line.az { border-top-color: var(--az); border-top-style: dotted; }
+
+    /* 5. Collapsible Why card */
+    details.card { padding: 0; }
+    details.card > summary {
+      list-style: none; cursor: pointer; padding: var(--sp-4) var(--sp-5);
+      display: flex; align-items: center; justify-content: space-between; font-size: var(--fs-16); font-weight: 600; min-height: 44px;
+    }
+    details.card > summary::-webkit-details-marker { display: none; }
+    .why-body { padding: 0 var(--sp-5) var(--sp-5); border-top: 1px solid var(--line); display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-5); padding-top: var(--sp-4); }
+    .row-line { display: flex; justify-content: space-between; align-items: baseline; padding: var(--sp-2) 0; border-bottom: 1px solid var(--line); gap: var(--sp-2); }
+    .row-line:last-child { border-bottom: 0; }
+    .prob-row { display: grid; grid-template-columns: 80px 1fr 44px; align-items: center; gap: var(--sp-2); padding: 5px 0; }
+    .prob-track { height: 6px; background: var(--bg); border-radius: 999px; overflow: hidden; }
+    .prob-fill { height: 100%; background: var(--text-dim); transition: width 180ms ease; }
+    .prob-fill.active { background: var(--text); }
+
+    /* Stream lost dim */
+    .live-stale .vital-val, .live-stale .hero-activity, .live-stale .risk-val { opacity: 0.45; }
+
+    /* 6. Developer drawer */
+    .drawer-backdrop {
+      position: fixed; inset: 0; background: rgba(22, 24, 29, 0.35);
+      opacity: 0; pointer-events: none; transition: opacity 180ms ease; z-index: 40;
+    }
+    .drawer-backdrop.open { opacity: 1; pointer-events: auto; }
+    .drawer {
+      position: fixed; top: 0; right: 0; bottom: 0; width: min(380px, 100vw);
+      background: var(--surface); border-left: 1px solid var(--line); padding: var(--sp-5);
+      display: flex; flex-direction: column; gap: var(--sp-4); overflow-y: auto; z-index: 50;
+      transform: translateX(100%); transition: transform 200ms ease;
+    }
+    .drawer.open { transform: translateX(0); }
+    .drawer-sec { display: flex; flex-direction: column; gap: var(--sp-2); padding-top: var(--sp-3); border-top: 1px solid var(--line); }
+    .btn-grid { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+    .diag-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-2); font-size: var(--fs-12); }
+
+    @media (max-width: 899px) {
+      .hero, .two-col, .why-body { grid-template-columns: 1fr; }
+      .hero-activity { font-size: 40px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap" id="app-root">
+    <!-- 1. Slim status strip -->
+    <header class="status-strip">
+      <div class="brand-group">
+        <span class="app-title">AI4Aging Monitor</span>
+        <span class="freshness num" id="freshness-label">Waiting for stream</span>
+      </div>
+      <div class="strip-right">
+        <button type="button" class="chip" id="chip-esp" aria-expanded="false" onclick="toggleChipHelp('esp')">
+          <span class="dot" id="dot-esp"></span>
+          <span id="val-esp">Checking device</span>
+        </button>
+        <button type="button" class="chip" id="chip-mpu" aria-expanded="false" onclick="toggleChipHelp('mpu')">
+          <span class="dot" id="dot-mpu"></span>
+          <span id="val-mpu">Motion waiting</span>
+        </button>
+        <button type="button" class="chip" id="chip-max" aria-expanded="false" onclick="toggleChipHelp('max')">
+          <span class="dot" id="dot-max"></span>
+          <span id="val-max">Pulse waiting</span>
+        </button>
+        <button type="button" class="icon-btn ghost" id="theme-btn" onclick="toggleTheme()" aria-label="Toggle color theme" title="Toggle light/dark theme">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+        </button>
+        <button type="button" class="icon-btn ghost" id="dev-toggle" onclick="toggleDrawer(true)" aria-label="Open developer tools" title="Developer tools (D)">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- One-line chip diagnostic / fix bar -->
+    <div class="chip-help" id="chip-help" role="status">
+      <span id="chip-help-text"></span>
+      <button type="button" onclick="retryStatus()">Retry</button>
+    </div>
+
+    <!-- 2. Status Hero Card -->
+    <section class="card hero" id="hero-card" aria-live="polite">
+      <div>
+        <div class="dim">Current activity</div>
+        <div class="hero-activity" id="pred-act">Waiting...</div>
+        <div class="hero-sub" id="hero-sub">Waiting for sensor window</div>
+      </div>
+      <div>
+        <div class="risk-row">
+          <span class="risk-label">Fall risk</span>
+          <span class="risk-val num" id="pred-risk">0% · Low</span>
+        </div>
+        <div class="gauge-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="risk-progressbar">
+          <div class="gauge-fill" id="risk-gauge"></div>
+        </div>
+        <span id="pred-tier" style="display:none;">WAITING</span>
+      </div>
+      <div class="fall-banner" id="fall-banner" role="alert" aria-live="assertive">
+        <div class="fall-msg">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          <span id="fall-banner-text">Possible fall detected. Are you okay?</span>
+        </div>
+        <div class="fall-actions">
+          <button type="button" class="primary" onclick="acknowledgeFallBanner()">I'm fine</button>
+          <button type="button" class="btn-danger" onclick="callSomeone()">Call someone</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Two-column row: Vitals + Alerts -->
+    <div class="two-col">
+      <section class="card">
+        <div class="card-head">
+          <h2 class="card-title">Vitals</h2>
+          <span class="dim" id="ppg-finger">Checking pulse sensor</span>
+        </div>
+        <div class="vitals-grid" id="vitals-grid">
+          <div>
+            <div class="dim">Heart rate</div>
+            <div class="vital-val num" id="m-hr">Offline</div>
+          </div>
+          <div>
+            <div class="dim">SpO&#x2082;</div>
+            <div class="vital-val num" id="m-spo2">Offline</div>
+          </div>
+          <div>
+            <div class="dim">HRV (RMSSD)</div>
+            <div class="vital-val num" id="m-rmssd">Offline</div>
+          </div>
+        </div>
+        <div class="vital-empty" id="vital-empty">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+          <span id="vital-empty-text">Pulse sensor not connected. Place a finger on the sensor once wired.</span>
+        </div>
+        <div class="spark-wrap" id="spark-wrap">
+          <div class="dim">Heart rate trend (last 60 s)</div>
+          <!-- Replaced oversized #cv-ppg with compact 60s #cv-hr sparkline -->
+          <canvas class="spark" id="cv-hr"></canvas>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2 class="card-title">Alerts</h2>
+          <button type="button" class="ghost dim" id="clear-alerts-btn" onclick="clearAcknowledged()" style="min-height:40px; padding:0 8px;">Clear all</button>
+        </div>
+        <div class="alert-list" id="alert-list">
+          <div class="dim" style="padding:12px 0;">No alerts. All clear.</div>
+        </div>
+      </section>
+    </div>
+
+    <!-- 4. Motion card -->
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">Motion (last 10 seconds)</h2>
+        </div>
+        <div style="display:flex; align-items:center; gap:16px;">
+          <span class="dim">Tilt angle <strong class="num" id="m-tilt" style="color:var(--text); font-size:var(--fs-14);">0.0°</strong></span>
+          <span class="dim">Dynamic <strong class="num" id="m-dyn" style="color:var(--text); font-size:var(--fs-14);">0.00 m/s²</strong></span>
+        </div>
+      </div>
+      <div class="motion-wrap">
+        <canvas class="imu" id="cv-imu"></canvas>
+        <div class="legend" aria-label="Motion chart axes legend">
+          <span class="leg-item"><span class="leg-line"></span>AX (g)</span>
+          <span class="leg-item"><span class="leg-line ay"></span>AY (g)</span>
+          <span class="leg-item"><span class="leg-line az"></span>AZ (g)</span>
+          <span class="leg-item" id="fall-band-legend" style="display:none;"><span style="width:12px;height:10px;background:var(--danger-bg);border:1px solid var(--danger);display:inline-block;"></span>Detected fall</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. Collapsible "Why this prediction?" -->
+    <details class="card" id="why-details">
+      <summary>
+        <span>Why this prediction?</span>
+        <span class="dim" id="why-summary-hint">Tap to inspect model drivers</span>
+      </summary>
+      <div class="why-body">
+        <div>
+          <div class="dim" style="margin-bottom:8px;">Top signal drivers</div>
+          <div id="xai-list">
+            <div class="dim">Waiting for live window...</div>
+          </div>
+        </div>
+        <div>
+          <div class="card-head" style="margin-bottom:8px;">
+            <span class="dim">Activity probabilities</span>
+            <button type="button" class="ghost" id="toggle-probs-btn" onclick="toggleAllProbs()" style="min-height:40px; font-size:12px; padding:0 8px;">Show all</button>
+          </div>
+          <div id="prob-bars"></div>
+        </div>
+      </div>
+    </details>
+  </div>
+
+  <!-- 6. Developer drawer (hidden by default; gear icon or "D" key) -->
+  <div class="drawer-backdrop" id="drawer-backdrop" onclick="toggleDrawer(false)"></div>
+  <aside class="drawer" id="dev-drawer" aria-label="Developer tools" aria-hidden="true">
+    <div class="card-head">
+      <h2 class="card-title">Developer tools</h2>
+      <button type="button" class="icon-btn ghost" onclick="toggleDrawer(false)" aria-label="Close developer tools">✕</button>
+    </div>
+
+    <div class="drawer-sec">
+      <label class="dim" for="demo-state-select">Demo state preview (no hardware needed)</label>
+      <select id="demo-state-select" onchange="applyDemoState(this.value)">
+        <option value="live">Live hardware stream</option>
+        <option value="normal">Preview: Normal (Standing)</option>
+        <option value="warning">Preview: Warning (Elevated risk)</option>
+        <option value="fall">Preview: Fall detected</option>
+        <option value="offline">Preview: Sensor offline</option>
+      </select>
+    </div>
+
+    <div class="drawer-sec">
+      <label class="dim" for="port-select">Serial COM port</label>
+      <select id="port-select" onchange="selectPort(this.value)">
+        <option value="">COM Port: Auto-Detect</option>
+      </select>
+      <div class="btn-grid" style="align-items:center;">
+        <input id="room-temp" type="number" step="0.5" placeholder="Room °C" aria-label="Actual room temperature in Celsius" style="width:96px;" />
+        <button type="button" class="primary" onclick="calibrateUpright()">Calibrate Upright (0°)</button>
+        <button type="button" onclick="resetStream()">Reset</button>
+      </div>
+    </div>
+
+    <div class="drawer-sec">
+      <div class="dim">Simulate 50 Hz scenario</div>
+      <div class="btn-grid">
+        <button type="button" onclick="runLiveSim('sitting')">Sitting</button>
+        <button type="button" onclick="runLiveSim('walking')">Walking</button>
+        <button type="button" onclick="runLiveSim('wrist_wave')">Wrist Wave</button>
+        <button type="button" onclick="runLiveSim('pre_fall_sway')">Pre-Fall Sway</button>
+        <button type="button" onclick="runLiveSim('acute_fall')">Acute Fall</button>
+      </div>
+    </div>
+
+    <div class="drawer-sec">
+      <div class="dim">Live diagnostics</div>
+      <div class="diag-grid">
+        <div>Stream rate: <strong class="num" id="val-rate">0.0 Hz</strong></div>
+        <div>Buffer: <strong class="num" id="pred-meta">0/100</strong></div>
+        <div>Latency: <strong class="num" id="dev-latency">-- ms</strong></div>
+        <div>Total accel: <strong class="num" id="m-accel">1.00 g</strong></div>
+        <div>Sensor temp: <strong class="num" id="m-temp">-- °C</strong></div>
+        <div>Socket: <strong id="ws-label"><span class="dot" id="dot-ws" style="display:inline-block;margin-right:4px;"></span>Connecting</strong></div>
+      </div>
+      <div class="dim num" id="imu-xyz" style="word-break:break-word; margin-top:4px;">ax 0.00 · ay 0.00 · az 1.00 g | gx 0.0 · gy 0.0 · gz 0.0 °/s</div>
+    </div>
+  </aside>
+
+  <script>
+    const MOTION_WINDOW_MS = 10000;
+    const HR_WINDOW_MS = 60000;
+    const MAX_PTS = 520; // ~10s at 50 Hz
+    const imuBuf = [];   // { t, ax, ay, az, dyn }
+    const hrBuf = [];    // { t, hr }
+    const fallBands = []; // { start, end } in epoch ms
+    const alertsCache = [];
+    const domCache = Object.create(null);
+
+    let latestStatus = {};
+    let latestPred = null;
+    let lastSample = null;
+    let showAllProbs = false;
+    let demoMode = 'live';
+    let simActiveUntil = 0;
+    let lastSampleAt = 0;
+    let activeChipHelp = null;
+    let activitySteadySince = Date.now();
+    let lastSteadyAct = null;
+    let fallBannerDismissedAt = 0;
+    let lastFallTriggerAt = 0;
+    let lastDrawTs = 0;
+    let ws = null;
+
+    const FEATURE_PLAIN = {
+      a_dyn_x: 'Lateral acceleration (X)',
+      a_dyn_y: 'Forward acceleration (Y)',
+      a_dyn_z: 'Vertical acceleration (Z)',
+      gyro_x: 'Roll rotation speed',
+      gyro_y: 'Pitch rotation speed',
+      gyro_z: 'Yaw rotation speed',
+      accel_dyn_norm: 'Movement intensity',
+      gyro_norm: 'Turning speed',
+      linear_jerk: 'Sudden jerk',
+      tilt_angle_deg: 'Body tilt',
+      hr_bpm: 'Heart rate',
+      hrv_rmssd_ms: 'Heart rate variability',
+      spo2_pct: 'Blood oxygen (SpO₂)',
+      ppg_valid_mask: 'Pulse signal quality',
+    };
+    const PPG_KEYS = new Set(['hr_bpm', 'hrv_rmssd_ms', 'spo2_pct', 'ppg_valid_mask']);
+    const IMU_KEYS = new Set(['a_dyn_x', 'a_dyn_y', 'a_dyn_z', 'gyro_x', 'gyro_y', 'gyro_z', 'accel_dyn_norm', 'gyro_norm', 'linear_jerk', 'tilt_angle_deg']);
+
+    function setTextCached(id, text) {
+      if (domCache[id] === text) return;
+      const el = document.getElementById(id);
+      if (el) { el.textContent = text; domCache[id] = text; }
+    }
+
+    function setDot(id, cls) {
+      const key = 'dot_' + id;
+      if (domCache[key] === cls) return;
+      const el = document.getElementById(id);
+      if (el) { el.className = cls ? `dot ${cls}` : 'dot'; domCache[key] = cls; }
+    }
+
+    function fmtTime(ms) {
+      const d = new Date(ms || Date.now());
+      return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    }
+
+    function fmtDuration(ms) {
+      const sec = Math.max(0, Math.floor(ms / 1000));
+      if (sec < 60) return `${sec} s`;
+      const min = Math.floor(sec / 60);
+      return `${min} min`;
+    }
+
+    // Theme handling
+    function toggleTheme() {
+      const root = document.documentElement;
+      const isDark = root.getAttribute('data-theme') === 'dark' ||
+        (!root.hasAttribute('data-theme') && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      root.setAttribute('data-theme', isDark ? 'light' : 'dark');
+    }
+
+    // Drawer & keyboard shortcuts
+    function toggleDrawer(open) {
+      const dr = document.getElementById('dev-drawer');
+      const bd = document.getElementById('drawer-backdrop');
+      dr.classList.toggle('open', open);
+      bd.classList.toggle('open', open);
+      dr.setAttribute('aria-hidden', String(!open));
+      if (open) document.getElementById('port-select').focus();
+      else document.getElementById('dev-toggle').focus();
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && document.getElementById('dev-drawer').classList.contains('open')) {
+        toggleDrawer(false);
+      } else if ((e.key === 'd' || e.key === 'D') && !['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName)) {
+        const isOpen = document.getElementById('dev-drawer').classList.contains('open');
+        toggleDrawer(!isOpen);
+      }
+    });
+
+    // Status strip & one-line error help
+    function getChipReason(which, st) {
+      if (which === 'esp') {
+        if (!st.esp32_connected) return 'USB wearable not detected. Plug in the ESP32 cable or pick a COM port in Developer tools, then press Retry.';
+        if (!st.streaming) return `Port ${st.port || 'USB'} is open, but no packets are arriving. Press the ESP32 reset button, then press Retry.`;
+        return `Connected and streaming via ${st.port || 'USB'}.`;
+      }
+      if (which === 'mpu') {
+        if (!st.streaming) return 'Waiting for wearable stream before checking the motion sensor.';
+        if (!st.mpu_ok) return 'Motion sensor (MPU6050) not responding. Check I2C SDA/SCL wiring and press Retry.';
+        return st.calibrated_upright ? 'Motion sensor healthy and upright posture calibrated.' : 'Motion sensor healthy. You can calibrate upright posture in Developer tools.';
+      }
+      if (!st.streaming) return 'Waiting for wearable stream before checking the pulse sensor.';
+      if (!st.max_ok) return 'Pulse sensor (MAX30102) not responding. Check wiring (SDA/SCL/3.3V), then press Retry.';
+      if (!st.finger_detected) return 'Pulse sensor ready. Place a finger gently over the red LED to read heart rate and SpO₂.';
+      return 'Pulse sensor reading live heart rate and SpO₂.';
+    }
+
+    function toggleChipHelp(which) {
+      const box = document.getElementById('chip-help');
+      const same = activeChipHelp === which && box.classList.contains('open');
+      ['esp', 'mpu', 'max'].forEach(k => document.getElementById(`chip-${k}`).setAttribute('aria-expanded', 'false'));
+      if (same) {
+        box.classList.remove('open');
+        activeChipHelp = null;
+        return;
+      }
+      activeChipHelp = which;
+      document.getElementById(`chip-${which}`).setAttribute('aria-expanded', 'true');
+      setTextCached('chip-help-text', getChipReason(which, latestStatus));
+      box.classList.add('open');
+    }
+
+    function retryStatus() {
+      pollStatus();
+      if (activeChipHelp) setTextCached('chip-help-text', getChipReason(activeChipHelp, latestStatus));
+    }
+
+    function updateStatus(st) {
+      latestStatus = st;
+      if (st.streaming) {
+        setDot('dot-esp', 'ok');
+        setTextCached('val-esp', 'Device connected');
+      } else if (st.esp32_connected) {
+        setDot('dot-esp', 'warn');
+        setTextCached('val-esp', 'Device idle');
+      } else {
+        setDot('dot-esp', 'bad');
+        setTextCached('val-esp', 'Device offline');
+      }
+
+      if (st.mpu_ok) {
+        setDot('dot-mpu', 'ok');
+        setTextCached('val-mpu', 'Motion OK');
+      } else {
+        setDot('dot-mpu', st.streaming ? 'bad' : '');
+        setTextCached('val-mpu', st.streaming ? 'Motion error' : 'Motion waiting');
+      }
+
+      if (st.max_ok) {
+        if (st.finger_detected) {
+          setDot('dot-max', 'ok');
+          setTextCached('val-max', 'Pulse OK');
+        } else {
+          setDot('dot-max', 'warn');
+          setTextCached('val-max', 'Pulse no finger');
+        }
+      } else {
+        setDot('dot-max', st.streaming ? 'bad' : '');
+        setTextCached('val-max', st.streaming ? 'Pulse offline' : 'Pulse waiting');
+      }
+
+      if (activeChipHelp) setTextCached('chip-help-text', getChipReason(activeChipHelp, st));
+      setTextCached('val-rate', `${(st.sample_rate_hz || 0).toFixed(1)} Hz`);
+      setTextCached('pred-meta', `${st.buffer_fill || 0}/${st.window_size || 100}`);
+
+      const sel = document.getElementById('port-select');
+      const ports = st.available_ports || [];
+      const curVal = st.preferred_port || '';
+      const existing = Array.from(sel.options).map(o => o.value).join(',');
+      const next = [''].concat(ports.map(p => p.port)).join(',');
+      if (existing !== next) {
+        sel.innerHTML = '<option value="">COM Port: Auto-Detect</option>' +
+          ports.map(p => `<option value="${p.port}">${p.port} — ${p.description}</option>`).join('');
+      }
+      sel.value = curVal;
+      renderVitalsEmptyState(lastSample);
+
+      const simRunning = Date.now() < simActiveUntil;
+      if (demoMode === 'live' && !simRunning && (!st.esp32_connected || !st.mpu_ok)) {
+        imuBuf.length = 0;
+        latestPred = null;
+        lastSteadyAct = null;
+        activitySteadySince = Date.now();
+        const hero = document.getElementById('hero-card');
+        hero.className = 'card hero';
+        setTextCached('pred-act', !st.esp32_connected ? 'Device offline' : (!st.max_ok ? 'Sensors offline' : 'Motion offline'));
+        setTextCached('hero-sub', !st.esp32_connected ? 'Plug in ESP32 wearable or use Demo preview' : 'Connect MPU6050 on D21/D22 to predict activity & fall risk');
+        setTextCached('pred-risk', 'Unavailable');
+        setTextCached('pred-tier', 'OFFLINE');
+        const gauge = document.getElementById('risk-gauge');
+        gauge.style.width = '0%';
+        gauge.className = 'gauge-fill';
+        document.getElementById('risk-progressbar').setAttribute('aria-valuenow', '0');
+        setTextCached('m-tilt', 'Offline');
+        setTextCached('m-dyn', 'Offline');
+        setTextCached('m-accel', 'Offline');
+        setTextCached('m-temp', 'Offline');
+        setTextCached('imu-xyz', 'MPU6050 offline');
+        document.getElementById('xai-list').innerHTML = '<div class="dim">Prediction paused — motion sensor offline.</div>';
+        document.getElementById('prob-bars').innerHTML = '';
+        return;
+      }
+      if (latestPred) renderWhyPanel(latestPred);
+    }
+
+    function renderVitalsEmptyState(sample) {
+      const emptyBox = document.getElementById('vital-empty');
+      const emptyTxt = document.getElementById('vital-empty-text');
+      const spark = document.getElementById('spark-wrap');
+      const fingerEl = document.getElementById('ppg-finger');
+
+      if (!latestStatus.max_ok) {
+        setTextCached('ppg-finger', latestStatus.streaming ? 'Sensor offline' : 'Waiting for device');
+        emptyTxt.textContent = latestStatus.streaming
+          ? 'Pulse sensor not detected on wearable. Check MAX30102 wiring to view heart rate and SpO₂.'
+          : 'Waiting for wearable connection.';
+        emptyBox.style.display = 'flex';
+        spark.classList.remove('active');
+        setTextCached('m-hr', 'Offline');
+        setTextCached('m-spo2', 'Offline');
+        setTextCached('m-rmssd', 'Offline');
+        return;
+      }
+
+      if (!sample || !sample.finger) {
+        setTextCached('ppg-finger', 'No finger detected');
+        emptyTxt.textContent = 'Place a finger gently on the pulse sensor.';
+        emptyBox.style.display = 'flex';
+        spark.classList.remove('active');
+        setTextCached('m-hr', 'No finger');
+        setTextCached('m-spo2', 'No finger');
+        setTextCached('m-rmssd', 'No finger');
+        return;
+      }
+
+      setTextCached('ppg-finger', 'Reading live pulse');
+      emptyBox.style.display = 'none';
+      spark.classList.add('active');
+    }
+
+    function pushSample(s) {
+      lastSample = s;
+      const now = Date.now();
+      lastSampleAt = now;
+      document.getElementById('app-root').classList.remove('live-stale');
+
+      const ts = s.t || now;
+      if (s.ax != null && s.ay != null && s.az != null) {
+        imuBuf.push({ t: now, rawT: ts, ax: s.ax, ay: s.ay, az: s.az, dyn: s.accel_dyn });
+        while (imuBuf.length > MAX_PTS || (imuBuf.length > 2 && now - imuBuf[0].t > MOTION_WINDOW_MS)) {
+          imuBuf.shift();
+        }
+        setTextCached('m-tilt', s.tilt != null ? `${s.tilt.toFixed(1)}°` : 'Offline');
+        setTextCached('m-dyn', s.accel_dyn != null ? `${s.accel_dyn.toFixed(2)} m/s²` : 'Offline');
+        setTextCached('m-accel', s.accel_g != null ? `${s.accel_g.toFixed(2)} g` : 'Offline');
+        setTextCached('m-temp', s.temp != null ? `${s.temp.toFixed(1)} °C` : '-- °C');
+        setTextCached('imu-xyz', `ax ${s.ax.toFixed(2)} · ay ${s.ay.toFixed(2)} · az ${s.az.toFixed(2)} g | gx ${(s.gx || 0).toFixed(1)} · gy ${(s.gy || 0).toFixed(1)} · gz ${(s.gz || 0).toFixed(1)} °/s`);
+      }
+      if (s.finger && s.hr != null) {
+        hrBuf.push({ t: now, hr: s.hr });
+        while (hrBuf.length > 2 && now - hrBuf[0].t > HR_WINDOW_MS) hrBuf.shift();
+      }
+
+      renderVitalsEmptyState(s);
+      if (latestStatus.max_ok && s.finger) {
+        setTextCached('m-hr', s.hr != null ? `${Math.round(s.hr)} BPM` : 'Measuring');
+        setTextCached('m-spo2', s.spo2 != null ? `${s.spo2.toFixed(1)} %` : 'Measuring');
+        setTextCached('m-rmssd', s.rmssd != null ? `${s.rmssd.toFixed(0)} ms` : 'Measuring');
+      }
+    }
+
+    function updatePrediction(p) {
+      latestPred = p;
+      const now = Date.now();
+      if (p.predicted_activity !== lastSteadyAct) {
+        lastSteadyAct = p.predicted_activity;
+        activitySteadySince = now;
+      }
+
+      setTextCached('pred-act', p.predicted_activity);
+      setTextCached('pred-tier', p.risk_tier);
+      setTextCached('hero-sub', `Steady for ${fmtDuration(now - activitySteadySince)}`);
+      setTextCached('dev-latency', `${p.inference_latency_ms.toFixed(1)} ms`);
+
+      const pct = Math.round(p.fall_risk_score * 100);
+      const tierWord = p.risk_tier === 'HIGH' ? 'High' : (p.risk_tier === 'MEDIUM' ? 'Elevated' : 'Low');
+      setTextCached('pred-risk', `${pct}% · ${tierWord}`);
+
+      const gauge = document.getElementById('risk-gauge');
+      gauge.style.width = `${pct}%`;
+      gauge.className = 'gauge-fill' + (p.risk_tier === 'HIGH' ? ' danger' : (p.risk_tier === 'MEDIUM' ? ' warn' : ''));
+      document.getElementById('risk-progressbar').setAttribute('aria-valuenow', String(pct));
+
+      const hero = document.getElementById('hero-card');
+      const isFall = (p.predicted_activity === 'Fall' || p.risk_tier === 'HIGH');
+      if (isFall && now - fallBannerDismissedAt > 15000) {
+        if (now - lastFallTriggerAt > 2500) {
+          fallBands.push({ start: now - 1200, end: now + 800 });
+          if (fallBands.length > 10) fallBands.shift();
+          document.getElementById('fall-band-legend').style.display = 'inline-flex';
+        }
+        lastFallTriggerAt = now;
+        hero.className = 'card hero state-danger is-fall';
+        setTextCached('fall-banner-text', `Possible fall detected at ${fmtTime(now)}. Are you okay?`);
+      } else if (p.risk_tier === 'HIGH') {
+        hero.className = 'card hero state-danger';
+      } else if (p.risk_tier === 'MEDIUM') {
+        hero.className = 'card hero state-warn';
+      } else {
+        hero.className = 'card hero';
+      }
+
+      renderWhyPanel(p);
+    }
+
+    function renderWhyPanel(p) {
+      const attrs = p.top_attributions || [];
+      document.getElementById('xai-list').innerHTML = attrs.map(a => {
+        const plain = FEATURE_PLAIN[a.feature_key] || a.feature_label;
+        const ppgDown = PPG_KEYS.has(a.feature_key) && (!latestStatus.max_ok || !latestStatus.finger_detected);
+        const mpuDown = IMU_KEYS.has(a.feature_key) && !latestStatus.mpu_ok;
+        const valText = ppgDown
+          ? `unavailable (${!latestStatus.max_ok ? 'sensor offline' : 'no finger'})`
+          : (mpuDown ? 'unavailable (motion offline)' : `${a.window_peak_or_mean} (${Math.round(a.spline_importance * 100)}%)`);
+        return `
+          <div class="row-line">
+            <div>
+              <div>${plain}</div>
+              <div class="dim num">${a.feature_key}</div>
+            </div>
+            <strong class="num" style="color:${(ppgDown || mpuDown) ? 'var(--idle)' : 'var(--text)'};">${valText}</strong>
+          </div>`;
+      }).join('') || '<div class="dim">Waiting for live window...</div>';
+
+      const sorted = Object.entries(p.activity_probabilities || {}).sort((a, b) => b[1] - a[1]);
+      const visible = showAllProbs ? sorted : sorted.slice(0, 2);
+      document.getElementById('prob-bars').innerHTML = visible.map(([name, val]) => {
+        const pct = Math.round(val * 100);
+        const isTop = name === p.predicted_activity;
+        return `
+          <div class="prob-row">
+            <span>${name}</span>
+            <div class="prob-track"><div class="prob-fill ${isTop ? 'active' : ''}" style="width:${pct}%;"></div></div>
+            <span class="num" style="text-align:right;">${pct}%</span>
+          </div>`;
+      }).join('');
+      setTextCached('toggle-probs-btn', showAllProbs ? 'Show top 2' : 'Show all');
+    }
+
+    function toggleAllProbs() {
+      showAllProbs = !showAllProbs;
+      if (latestPred) renderWhyPanel(latestPred);
+    }
+
+    // Alerts with 60s deduplication & acknowledge
+    function humanAlertTitle(type) {
+      if (type === 'FALL_DETECTED') return 'Possible fall';
+      if (type === 'SOS_BUTTON') return 'Emergency button pressed';
+      if (type === 'HIGH_RISK') return 'Elevated fall risk';
+      return 'Alert';
+    }
+
+    function normalizeAlert(a) {
+      const ts = a.created_at ? Date.parse(a.created_at) : Date.now();
+      return {
+        key: `${a.alert_type}|${humanAlertTitle(a.alert_type)}`,
+        type: a.alert_type,
+        title: humanAlertTitle(a.alert_type),
+        confidence: Math.round((a.fall_risk_score || 0) * 100),
+        ts: Number.isNaN(ts) ? Date.now() : ts,
+        count: 1,
+        acked: false,
+      };
+    }
+
+    function renderAlerts(list) {
+      alertsCache.length = 0;
+      list.forEach(raw => pushAlertToCache(normalizeAlert(raw), false));
+      drawAlerts();
+    }
+
+    function prependAlert(a) {
+      pushAlertToCache(normalizeAlert(a), true);
+      drawAlerts();
+    }
+
+    function pushAlertToCache(item, toFront) {
+      const existing = alertsCache.find(x => !x.acked && x.type === item.type && Math.abs(item.ts - x.ts) <= 60000);
+      if (existing) {
+        existing.count += 1;
+        existing.ts = Math.max(existing.ts, item.ts);
+        existing.confidence = Math.max(existing.confidence, item.confidence);
+        return;
+      }
+      if (toFront) alertsCache.unshift(item); else alertsCache.push(item);
+      if (alertsCache.length > 20) alertsCache.pop();
+    }
+
+    function ackAlert(idx) {
+      if (alertsCache[idx]) alertsCache[idx].acked = true;
+      drawAlerts();
+    }
+
+    function clearAcknowledged() {
+      alertsCache.length = 0;
+      drawAlerts();
+    }
+
+    function drawAlerts() {
+      const box = document.getElementById('alert-list');
+      const active = alertsCache.map((a, idx) => ({ a, idx })).filter(x => !x.a.acked);
+      if (!active.length) {
+        box.innerHTML = '<div class="dim" style="padding:12px 0;">No alerts. All clear.</div>';
+        return;
+      }
+      box.innerHTML = active.map(({ a, idx }) => `
+        <div class="alert-item">
+          <div>
+            <div class="alert-title">
+              <span class="dot ${a.type === 'HIGH_RISK' ? 'warn' : 'bad'}"></span>
+              <span>${a.title}${a.count > 1 ? ` ×${a.count}` : ''}</span>
+            </div>
+            <div class="alert-meta num">${fmtTime(a.ts)} · ${a.confidence}% confidence</div>
+          </div>
+          <button type="button" onclick="ackAlert(${idx})">Acknowledge</button>
+        </div>`).join('');
+    }
+
+    function acknowledgeFallBanner() {
+      fallBannerDismissedAt = Date.now();
+      document.getElementById('hero-card').classList.remove('is-fall');
+      alertsCache.forEach(a => { if (a.type === 'FALL_DETECTED') a.acked = true; });
+      drawAlerts();
+    }
+
+    function callSomeone() {
+      // Re-wire here to trigger SMS / Twilio / caregiver webhook
+      setTextCached('fall-banner-text', 'Caregiver notification queued (demo placeholder).');
+    }
+
+    // 20 fps Canvas loop with labeled axes & distinct line styles
+    function drawCanvases(ts) {
+      if (ts - lastDrawTs >= 50) {
+        lastDrawTs = ts;
+        drawImuCanvas();
+        drawHrSparkline();
+      }
+      requestAnimationFrame(drawCanvases);
+    }
+
+    function prepCanvas(id) {
+      const cv = document.getElementById(id);
+      const dpr = window.devicePixelRatio || 1;
+      const w = Math.max(1, Math.floor(cv.clientWidth * dpr));
+      const h = Math.max(1, Math.floor(cv.clientHeight * dpr));
+      if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+      const ctx = cv.getContext('2d');
+      ctx.clearRect(0, 0, w, h);
+      return { ctx, w, h, dpr };
+    }
+
+    function drawImuCanvas() {
+      const { ctx, w, h, dpr } = prepCanvas('cv-imu');
+      const cs = getComputedStyle(document.documentElement);
+      const lineCol = cs.getPropertyValue('--line').trim();
+      const dimCol = cs.getPropertyValue('--text-dim').trim();
+      const dangerBg = cs.getPropertyValue('--danger-bg').trim();
+      const padL = 34 * dpr, padR = 8 * dpr, padT = 8 * dpr, padB = 20 * dpr;
+      const pw = w - padL - padR, ph = h - padT - padB;
+      const now = Date.now();
+
+      // Shaded vertical fall bands
+      fallBands.forEach(b => {
+        const x1 = padL + ((b.start - (now - MOTION_WINDOW_MS)) / MOTION_WINDOW_MS) * pw;
+        const x2 = padL + ((b.end - (now - MOTION_WINDOW_MS)) / MOTION_WINDOW_MS) * pw;
+        if (x2 >= padL && x1 <= padL + pw) {
+          ctx.fillStyle = dangerBg;
+          ctx.fillRect(Math.max(padL, x1), padT, Math.min(padL + pw, x2) - Math.max(padL, x1), ph);
+        }
+      });
+
+      // Y-axis ticks (+2g, 0g, -2g)
+      ctx.font = `${11 * dpr}px ${cs.getPropertyValue('--font-mono')}`;
+      ctx.fillStyle = dimCol;
+      ctx.strokeStyle = lineCol;
+      ctx.lineWidth = dpr;
+      [2, 0, -2].forEach(val => {
+        const y = padT + ((2 - val) / 4) * ph;
+        ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + pw, y); ctx.stroke();
+        ctx.fillText(`${val}g`, 2 * dpr, y + 4 * dpr);
+      });
+
+      // X-axis time labels
+      ctx.fillText('-10s', padL, h - 4 * dpr);
+      ctx.fillText('-5s', padL + pw * 0.48, h - 4 * dpr);
+      ctx.fillText('Now', padL + pw - 22 * dpr, h - 4 * dpr);
+
+      if (imuBuf.length < 2) {
+        const msg = (demoMode === 'live' && Date.now() >= simActiveUntil && !latestStatus.mpu_ok)
+          ? 'Motion sensor offline — connect MPU6050 on D21/D22'
+          : 'Collecting motion samples...';
+        ctx.fillText(msg, padL + 12 * dpr, padT + ph * 0.5 - 6 * dpr);
+        return;
+      }
+      const series = [
+        { key: 'ax', color: cs.getPropertyValue('--ax').trim(), dash: [] },
+        { key: 'ay', color: cs.getPropertyValue('--ay').trim(), dash: [6 * dpr, 4 * dpr] },
+        { key: 'az', color: cs.getPropertyValue('--az').trim(), dash: [2 * dpr, 3 * dpr] },
+      ];
+      series.forEach(s => {
+        ctx.strokeStyle = s.color;
+        ctx.lineWidth = 1.6 * dpr;
+        ctx.setLineDash(s.dash);
+        ctx.beginPath();
+        imuBuf.forEach((pt, idx) => {
+          const x = padL + Math.max(0, Math.min(1, (pt.t - (now - MOTION_WINDOW_MS)) / MOTION_WINDOW_MS)) * pw;
+          const clamped = Math.max(-2.5, Math.min(2.5, pt[s.key]));
+          const y = padT + ((2.5 - clamped) / 5) * ph;
+          if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+      });
+      ctx.setLineDash([]);
+    }
+
+    function drawHrSparkline() {
+      const wrap = document.getElementById('spark-wrap');
+      if (!wrap.classList.contains('active') || hrBuf.length < 2) return;
+      const { ctx, w, h, dpr } = prepCanvas('cv-hr');
+      const cs = getComputedStyle(document.documentElement);
+      const minHr = Math.min(...hrBuf.map(p => p.hr)) - 4;
+      const maxHr = Math.max(...hrBuf.map(p => p.hr)) + 4;
+      const span = Math.max(10, maxHr - minHr);
+      const now = Date.now();
+      ctx.strokeStyle = cs.getPropertyValue('--brand').trim();
+      ctx.lineWidth = 2 * dpr;
+      ctx.beginPath();
+      hrBuf.forEach((p, idx) => {
+        const x = Math.max(0, Math.min(1, (p.t - (now - HR_WINDOW_MS)) / HR_WINDOW_MS)) * w;
+        const y = h - ((p.hr - minHr) / span) * (h - 6 * dpr) - 3 * dpr;
+        if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+    }
+
+    // Stream freshness watchdog (3s timeout -> "Stream lost")
+    setInterval(() => {
+      if (demoMode !== 'live') {
+        setTextCached('freshness-label', 'Demo preview active');
+        document.getElementById('freshness-label').classList.remove('stale');
+        return;
+      }
+      if (!lastSampleAt) return;
+      const ageSec = Math.floor((Date.now() - lastSampleAt) / 1000);
+      const el = document.getElementById('freshness-label');
+      if (ageSec >= 3) {
+        setTextCached('freshness-label', `Stream lost (${ageSec}s ago)`);
+        el.classList.add('stale');
+        document.getElementById('app-root').classList.add('live-stale');
+      } else {
+        setTextCached('freshness-label', ageSec === 0 ? 'Updated just now' : `Updated ${ageSec}s ago`);
+        el.classList.remove('stale');
+        document.getElementById('app-root').classList.remove('live-stale');
+      }
+    }, 500);
+
+    // WebSocket + API controls (unchanged bindings)
+    function connectWS() {
+      const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+      ws = new WebSocket(`${proto}://${location.host}/ws/live`);
+      ws.onopen = () => { setDot('dot-ws', 'ok'); setTextCached('ws-label', 'Connected'); };
+      ws.onclose = () => { setDot('dot-ws', 'bad'); setTextCached('ws-label', 'Disconnected'); setTimeout(connectWS, 2000); };
+      ws.onerror = () => ws.close();
+      ws.onmessage = (ev) => {
+        if (demoMode !== 'live') return;
+        const msg = JSON.parse(ev.data);
+        if (msg.type === 'snapshot') {
+          if (msg.status) updateStatus(msg.status);
+          (msg.samples || []).forEach(pushSample);
+          if (msg.prediction) updatePrediction(msg.prediction);
+          if (msg.alerts) renderAlerts(msg.alerts);
+        } else if (msg.type === 'status') {
+          updateStatus(msg.status);
+        } else if (msg.type === 'telemetry') {
+          if (msg.status && msg.status.streaming) lastSampleAt = Date.now();
+          if (msg.status) updateStatus(msg.status);
+          if (msg.sample) pushSample(msg.sample);
+          if (msg.prediction) updatePrediction(msg.prediction);
+          if (msg.alert) prependAlert(msg.alert);
+        }
+      };
+    }
+
+    async function pollStatus() {
+      if (demoMode !== 'live') return;
+      try {
+        const res = await fetch('/api/v1/device/status');
+        if (res.ok) updateStatus(await res.json());
+      } catch (_) {
+        setDot('dot-ws', 'bad');
+      }
+    }
+
+    async function selectPort(port) {
+      await fetch('/api/v1/device/port', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ port: port || null }),
+      });
+      pollStatus();
+    }
+
+    async function calibrateUpright() {
+      const tempInput = document.getElementById('room-temp');
+      const rawVal = tempInput ? tempInput.value.trim() : '';
+      const qs = rawVal !== '' && !Number.isNaN(Number(rawVal))
+        ? `?ambient_temp_c=${encodeURIComponent(Number(rawVal))}` : '';
+      await fetch(`/api/v1/device/calibrate${qs}`, { method: 'POST' });
+      pollStatus();
+    }
+
+    async function resetStream() {
+      imuBuf.length = 0; hrBuf.length = 0; fallBands.length = 0; alertsCache.length = 0;
+      lastSample = null; latestPred = null; lastSteadyAct = null; simActiveUntil = 0;
+      drawAlerts();
+      setTextCached('pred-act', 'Waiting...');
+      setTextCached('hero-sub', 'Waiting for sensor window');
+      await fetch('/api/v1/device/reset', { method: 'POST' });
+    }
+
+    async function runLiveSim(scenario) {
+      demoMode = 'live';
+      simActiveUntil = Date.now() + 8000;
+      document.getElementById('demo-state-select').value = 'live';
+      await fetch(`/api/v1/ingest/simulate/${scenario}?live=true`, { method: 'POST' });
+    }
+
+    // Demo state preview (Developer drawer)
+    function applyDemoState(mode) {
+      demoMode = mode;
+      if (mode === 'live') { pollStatus(); return; }
+      const baseStatus = {
+        esp32_connected: mode !== 'offline', streaming: mode !== 'offline', port: 'COM6',
+        mpu_ok: mode !== 'offline', max_ok: mode !== 'offline', finger_detected: mode !== 'offline',
+        sample_rate_hz: mode === 'offline' ? 0 : 50.0, buffer_fill: 100, window_size: 100, calibrated_upright: true,
+        available_ports: [{ port: 'COM6', description: 'Demo ESP32' }],
+      };
+      updateStatus(baseStatus);
+      if (mode === 'offline') {
+        lastSampleAt = Date.now() - 5000;
+        updatePrediction({
+          predicted_activity: 'Standing', risk_tier: 'LOW', fall_risk_score: 0.04, inference_latency_ms: 0,
+          activity_probabilities: { Standing: 0.85, Sitting: 0.1, Walking: 0.03, Lying: 0.01, Fall: 0.01 },
+          top_attributions: [{ feature_key: 'linear_jerk', spline_importance: 0.25, window_peak_or_mean: 0 }, { feature_key: 'hr_bpm', spline_importance: 0.15, window_peak_or_mean: 74 }],
+        });
+        return;
+      }
+      const now = Date.now();
+      for (let i = 0; i < 60; i++) {
+        pushSample({
+          t: now - (60 - i) * 100, ax: 0.04 * Math.sin(i / 4), ay: 0.02 * Math.cos(i / 3), az: mode === 'fall' ? 0.2 : 0.99,
+          gx: 1.2, gy: -0.8, gz: 0.3, accel_g: 1.0, accel_dyn: mode === 'fall' ? 8.4 : 0.12, tilt: mode === 'fall' ? 76 : 4.2,
+          temp: 22.4, finger: true, hr: mode === 'warning' ? 106 : 74, spo2: 98.1, rmssd: 34,
+        });
+      }
+      const map = {
+        normal: { act: 'Sitting', tier: 'LOW', risk: 0.06, probs: { Sitting: 0.92, Standing: 0.05, Walking: 0.01, Lying: 0.01, Fall: 0.01 } },
+        warning: { act: 'Walking', tier: 'MEDIUM', risk: 0.56, probs: { Walking: 0.62, Standing: 0.22, Fall: 0.11, Sitting: 0.03, Lying: 0.02 } },
+        fall: { act: 'Fall', tier: 'HIGH', risk: 0.91, probs: { Fall: 0.91, Lying: 0.05, Standing: 0.02, Walking: 0.01, Sitting: 0.01 } },
+      }[mode];
+      updatePrediction({
+        predicted_activity: map.act, risk_tier: map.tier, fall_risk_score: map.risk, inference_latency_ms: 42.3,
+        activity_probabilities: map.probs,
+        top_attributions: [
+          { feature_key: 'linear_jerk', spline_importance: 0.31, window_peak_or_mean: mode === 'fall' ? 142.0 : 2.4 },
+          { feature_key: 'tilt_angle_deg', spline_importance: 0.24, window_peak_or_mean: mode === 'fall' ? 76.0 : 4.2 },
+          { feature_key: 'hr_bpm', spline_importance: 0.12, window_peak_or_mean: mode === 'warning' ? 106 : 74 },
+        ],
+      });
+      if (mode === 'fall') prependAlert({ alert_type: 'FALL_DETECTED', fall_risk_score: 0.91 });
+    }
+
+    connectWS();
+    pollStatus();
+    setInterval(pollStatus, 2000);
+    requestAnimationFrame(drawCanvases);
+  </script>
+</body>
+</html>
