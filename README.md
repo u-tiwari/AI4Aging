@@ -42,8 +42,8 @@ Evaluated on subject-disjoint synthetic test data in a wired bench-test setup:
 
 - **Accuracy:** 95.30%
 - **Macro-F1:** 95.34%
-- **Fall Precision:** 100.00%
-- **CPU Inference Latency:** ~0.408 ms per inference loop
+- **Fall Precision:** 98.71%
+- **CPU Inference Latency:** ~0.508 ms per inference loop
 
 ---
 
